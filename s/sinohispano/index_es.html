@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SinoHispano Desarrollo Sostenible — Primer Proyecto Colaborativo</title>
+<style>
+  :root{
+    --red:#A01E1E; --red-dark:#7C0E0E; --red-deep:#5E0A0A;
+    --yellow:#FFD966; --orange:#F2A33C; --cream:#FFF6DF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{
+    font-family:"Arial Narrow",Arial,Helvetica,sans-serif;
+    background:#e8e0d5;display:flex;justify-content:center;padding:24px;
+  }
+  .poster{
+    width:860px;max-width:100%;background:var(--red);overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,.35);
+  }
+
+  /* ---------- ENCABEZADO ---------- */
+  header{padding:26px 34px 0;}
+  .kicker{
+    color:var(--yellow);font-weight:800;font-size:22px;
+    letter-spacing:.5px;text-transform:uppercase;
+  }
+  h1{
+    color:#fff;font-weight:900;line-height:1.05;
+    text-transform:uppercase;margin:4px 0 16px;
+  }
+  .deadline{
+    display:flex;align-items:stretch;width:fit-content;
+    border-radius:10px;overflow:hidden;
+    font-weight:900;text-transform:uppercase;
+  }
+  .deadline .dl-a{background:var(--red-deep);color:var(--yellow);padding:8px 14px;font-size:19px;}
+  .deadline .dl-b{background:var(--yellow);color:var(--red-deep);padding:8px 18px;font-size:19px;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    margin-top:22px;display:flex;align-items:stretch;
+    background:linear-gradient(105deg,#FFD966 0%,#F7B84B 45%,#EE7C3E 100%);
+    border-radius:0 120px 0 0;
+  }
+  .hero-text{flex:1 1 60%;padding:34px;
+    align-content:center;
+    text-align:right;
+  }
+  .hero-text h2{
+    color:var(--red-dark);font-size:33px;
+    text-shadow:0 0 1px var(--red);
+  }
+  .hero-text p{
+    margin-top:14px;color:#4a2a10;font-size:18px;font-weight:300;
+    line-height:1;
+    text-shadow:0 0 1px var(--red);
+  }
+  .hero-photo{
+    flex:0 0 34%;margin:0;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+    -webkit-mask-image: linear-gradient(to left, grey 0%, transparent 100%);
+    mask-image: linear-gradient(to left, grey 0%, transparent 100%);
+  }
+  .hero-photo img{width:100%;height:100%;object-fit:cover;display:block;}
+
+  /* ---------- SOCIOS ---------- */
+  .partners{padding:26px 34px 6px;}
+  .section-title{
+    color:white;text-shadow:0 0 1px var(--red-dark);font-size:30px;font-weight:900;letter-spacing:1px;
+    margin-bottom:16px;text-transform:uppercase;
+  }
+  .prow{display:flex;gap:16px;margin-bottom:16px;}
+  .card{
+    flex:1;background:var(--cream);border-radius:10px;padding:14px 16px;
+    display:flex;align-items:center;gap:12px;
+    box-shadow:0 3px 8px rgba(0,0,0,.18);
+  }
+  .card .flag{font-size:34px;line-height:1;}
+  .card .logo{
+    width:52px;height:52px;
+    display:flex;align-items:center;justify-content:center;
+    color:var(--red);font-weight:900;font-size:13px;text-align:center;flex:0 0 52px;
+  }
+  .card .info .label{
+    color:var(--red-deep);font-size:12.5px;font-weight:900;
+    letter-spacing:.4px;text-transform:uppercase;
+  }
+  .card .info .name{color:#222;font-size:18px;font-weight:800;line-height:1.15;}
+  .card .info .sub{color:#555;font-size:13.5px;font-weight:600;}
+  .join-here{
+    justify-content:center;border:2.5px dashed var(--red);
+    background:rgba(255,246,223,.55);color:var(--red-dark);
+    font-size:24px;font-weight:900;
+  }
+
+  /* ---------- BANNER DE BÚSQUEDA ---------- */
+  .seeking{
+    margin:14px 34px;background:linear-gradient(180deg,#F7B84B,#EE8C3A);
+    border-radius:12px;padding:16px 22px;text-align:center;
+    box-shadow:0 4px 10px rgba(0,0,0,.2);
+  }
+  .seeking .s1{color:var(--red-deep);font-size:23px;font-weight:900;text-transform:uppercase;}
+  .seeking .s2{color:#3a1c08;font-size:16.5px;font-weight:700;margin-top:4px;}
+  .seeking .s2 b{color:var(--red-deep);}
+  .seeking .s3{
+    background:var(--red-deep);color:var(--yellow);border-radius:8px;
+    margin-top:10px;padding:7px 10px;font-size:15.5px;font-weight:700;
+  }
+
+  /* ---------- POR QUÉ UNIRSE ---------- */
+  .why{padding:14px 34px 26px;}
+  .why h3{
+    color:var(--yellow);font-size:30px;font-weight:900;
+    letter-spacing:1px;margin-bottom:12px;text-transform:uppercase;
+  }
+  .why ul{list-style:none;}
+  .why li{
+    position:relative;color:#fff;font-size:17.5px;line-height:1.35;
+    padding-left:26px;margin-bottom:10px;font-weight:600;
+  }
+  .why li::before{
+    content:"";position:absolute;left:0;top:5px;
+    width:11px;height:11px;background:var(--orange);
+  }
+  .why li b{color:var(--yellow);}
+
+  /* ---------- PIE DE PÁGINA ---------- */
+  footer{
+  	background:var(--red-deep);padding:24px;
+	display:flex;justify-content:space-between;
+	font-size:22px;}
+  footer .cta{
+    color:var(--yellow);font-size:22px;font-weight:900;
+    letter-spacing:.5px;text-transform:uppercase;
+  }
+  footer .contact{color:#fff;font-weight:900;letter-spacing:.5px;}
+  footer .contact a{color:#fff;text-decoration:none;}
+</style>
+</head>
+<body>
+
+<div class="poster">
+
+  <header style=text-align:center;display:flex;flex-direction:column;align-items:center;>
+    <p class="kicker">SinoHispano Desarrollo Sostenible</p>
+    <h1>Únete a Nuestro Primer Proyecto Colaborativo</h1>
+    <div class="deadline">
+      <span class="dl-a">Fecha Límite de Inscripción</span>
+      <span class="dl-b">7 de Diciembre de 2026</span>
+    </div>
+  </header>
+
+  <section class="hero" style=position:relative;>
+    <div class="hero-text">
+      <h2 style="font-size:37px;">Captación de Fondos de I+D<br>para el Bienestar y la IA</h2>
+      <p>En rehabilitación domiciliaria activa,
+         síndrome post-infeccioso prolongado, envejecimiento inteligente y más…</p>
+    </div>
+    <!-- Reemplaza src con tu propio archivo de foto -->
+    <figure class="hero-photo"><img src="espano_sino_meeting.jpg" alt="Reunión de socios del consorcio"></figure>
+    <img style="width:120px;position:absolute;bottom:-60px;right:60px;border-radius:4px;" src=qr_es.png></img>
+  </section>
+
+  <section class="partners">
+    <h3 class="section-title" style=text-align:center;>Socios Confirmados</h3>
+
+    <div class="prow">
+      <div class="card">
+        <span class="flag">🇨🇳</span>
+        <div class="logo"><img style=width:100%;height:100%; src=./fudan_university.svg></img></div>
+        <div class="info">
+          <div class="label">Socio Académico Chino</div>
+          <div class="name">Instituto de Innovación Zhuhai Fudan</div>
+        </div>
+      </div>
+      <div class="card">
+        <span class="flag">🇪🇸</span>
+        <div class="logo"><img style=width:100%;height:100%; src=./university_of_navarra_logo.svg></img></div>
+        <div class="info">
+          <div class="label">Socio Académico Español</div>
+          <div class="name">Universidad de Navarra</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="prow">
+      <div class="card">
+        <span class="flag">🇨🇳</span>
+        <svg width="46" height="46" viewBox="0 0 64 40" aria-label="icono de gafas">
+          <circle cx="16" cy="24" r="11" fill="none" stroke="#7C0E0E" stroke-width="4"/>
+          <circle cx="48" cy="24" r="11" fill="none" stroke="#7C0E0E" stroke-width="4"/>
+          <path d="M27 24 Q32 17 37 24 M5 20 L2 14 M59 20 L62 14"
+                fill="none" stroke="#7C0E0E" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <div class="info">
+          <div class="label">Socio Industrial Chino</div>
+          <div class="name">Unicornio AR/IA de Pekín</div>
+          <div class="sub">Serie C+, Óptica Ligera</div>
+        </div>
+      </div>
+      <div class="card join-here" >
+        <span class="flag">🇪🇸</span>
+	<div class="logo"></div>
+	<div class=info>
+		<div class="label">Socio Industrial Español</div>
+    		<div class="sub">Empresa MedTech, IA o Sanitaria</div>
+	</div>
+      </div>
+    </div>
+
+    <div class=prow>
+      <div class="card" style=justify-content:center;>
+        <span class="flag">🇲🇴</span>
+        <div class="logo"><img style=width:100%; src=https://sustaincia.org/logo/sustaincia_org_128x128.png></img></div>
+        <div class="info">
+          <div class="label">Socio Puente de Macao</div>
+          <div class="name">Asociación de Desarrollo Sostenible</div>
+        </div>
+      </div>
+     </div>
+  </section>
+
+  <section class="seeking">
+    <p class="s1">Buscamos: Socio Industrial Español</p>
+    <p class="s2">Capaz de presentar la solicitud a la <b>8ª Convocatoria Bilateral España-China de I+D</b>
+       <br />y liderar el Esfuerzo Europeo de I+D</p>
+  </section>
+
+  <section class="why">
+    <h3 style=text-align:center;>¿Por Qué Unirse?</h3>
+    <ul>
+      <li><b>Colaboración Académica de Prestigio:</b> Universidad de Navarra y el ecosistema de Fudan. </li>
+      <li><b>Acceso a Financiación CDTI:</b> Presupuesto de más de 175.000 € con hasta el 85% de financiación CDTI (10–33% de subvención no reembolsable + préstamo blando), 
+		<a style=color:white; href=https://www.cdti.es/en/8th-call-spain-china-bilateral-rd-projects>más detalles</a>.
+	</li>
+      <li><b>Acceso a Nuevo Hardware:</b> Plataforma de gafas AR con guía de onda de 33 g con stacks completos.</li>
+      <li><b>I+D Adaptable:</b> Alinea la dirección del proyecto con tu tecnología y hoja de ruta existentes.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <p class="cta">Contáctanos Hoy para Unirte </p>
+    <p class="contact"> <a href=mailto:sinohispano@sustaincia.org>sino.hispano@sustaincia.org</a> </p>
+  </footer>
+
+</div>
+
+</body>
+</html>
