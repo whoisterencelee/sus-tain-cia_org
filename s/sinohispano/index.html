@@ -19,6 +19,10 @@
     box-shadow:0 10px 40px rgba(0,0,0,.35);
   }
 
+  @media print {
+    qr { display: block }
+  }
+
   /* ---------- HEADER ---------- */
   header{padding:26px 34px 0;}
   .kicker{
@@ -41,7 +45,6 @@
   .hero{
     margin-top:22px;display:flex;align-items:stretch;
     background:linear-gradient(105deg,#FFD966 0%,#F7B84B 45%,#EE7C3E 100%);
-    border-radius:0 120px 0 0;
   }
   .hero-text{flex:1 1 60%;padding:34px;
     align-content:center;
@@ -70,7 +73,7 @@
     color:white;text-shadow:0 0 1px var(--red-dark);font-size:30px;font-weight:900;letter-spacing:1px;
     margin-bottom:16px;text-transform:uppercase;
   }
-  .prow{display:flex;gap:16px;margin-bottom:16px;}
+  .prow{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;}
   .card{
     flex:1;background:var(--cream);border-radius:10px;padding:14px 16px;
     display:flex;align-items:center;gap:12px;
@@ -129,7 +132,8 @@
   footer{
   	background:var(--red-deep);padding:24px;
 	display:flex;justify-content:space-between;
-	font-size:22px;}
+	font-size:22px;
+	flex-wrap:wrap;}
   footer .cta{
     color:var(--yellow);font-size:22px;font-weight:900;
     letter-spacing:.5px;text-transform:uppercase;
@@ -159,7 +163,7 @@
     </div>
     <!-- Replace src with your own photo file -->
     <figure class="hero-photo"><img src="espano_sino_meeting.jpg" alt="Consortium partners meeting"></figure>
-    <img style="width:120px;position:absolute;top:-60px;right:60px;border-radius:4px;" src=qr.png></img>
+    <img class=qr style="width:120px;position:absolute;top:-60px;right:60px;border-radius:4px;display:none;" src=qr.png></img>
   </section>
 
   <section class="partners">

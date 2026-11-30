@@ -19,6 +19,10 @@
     box-shadow:0 10px 40px rgba(0,0,0,.35);
   }
 
+  @media print {
+    qr { display:block;}
+  }
+
   /* ---------- ENCABEZADO ---------- */
   header{padding:26px 34px 0;}
   .kicker{
@@ -70,7 +74,7 @@
     color:white;text-shadow:0 0 1px var(--red-dark);font-size:30px;font-weight:900;letter-spacing:1px;
     margin-bottom:16px;text-transform:uppercase;
   }
-  .prow{display:flex;gap:16px;margin-bottom:16px;}
+  .prow{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap;}
   .card{
     flex:1;background:var(--cream);border-radius:10px;padding:14px 16px;
     display:flex;align-items:center;gap:12px;
@@ -129,6 +133,7 @@
   footer{
   	background:var(--red-deep);padding:24px;
 	display:flex;justify-content:space-between;
+	flex-wrap:wrap;
 	font-size:22px;}
   footer .cta{
     color:var(--yellow);font-size:22px;font-weight:900;
@@ -159,7 +164,7 @@
     </div>
     <!-- Reemplaza src con tu propio archivo de foto -->
     <figure class="hero-photo"><img src="espano_sino_meeting.jpg" alt="Reunión de socios del consorcio"></figure>
-    <img style="width:120px;position:absolute;bottom:-60px;right:60px;border-radius:4px;" src=qr_es.png></img>
+    <img class=qr style="width:120px;position:absolute;bottom:-60px;right:60px;border-radius:4px;display:none;" src=qr_es.png></img>
   </section>
 
   <section class="partners">
