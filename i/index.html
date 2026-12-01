@@ -49,7 +49,6 @@
     position: relative;
     width: 1280px;
     transform-origin: top left;
-    transform: scale(var(--stage-scale, 1));
     display: flow-root;
   }
   .stage > :first-child { margin-top: 0; }
@@ -81,7 +80,8 @@
 <script>
   function fit() {
     const vw = document.documentElement.clientWidth;
-    document.documentElement.style.setProperty('--stage-scale', String(vw / 1280));
+    document.documentElement.style.zoom = String( vw / 1280 );
+    document.documentElement.style.setProperty('--stage-scale', String( 1280 / vw ));
   }
   addEventListener('resize', fit);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
@@ -151,10 +151,6 @@
     }
     .hero h1 { font-size: 3rem; max-width: 900px; line-height: 1em; }
     .hero h2 { font-size: 1.1rem; max-width: 900px; }
-    @media (max-width: 700px) {
-      h1 { font-size: 2.2rem; }
-      .hero h1 { font-size: 2.4rem; }
-    }
   </style>
 
   <section class="hero">
@@ -371,13 +367,21 @@
     <div class="postIT chip" x="0.12" y="0.26" t="1700000000006">Keep control and avoid misdirection</div>
   </div>
 
+</div><!-- /stage -->
+
+  <!--
+  <style>
+  .fixScale {
+    transform: scale(var(--stage-scale, 1));
+  }
+  </style>
+  -->
+
   <!-- new postIT -->
-  <div class="postIT chip unselectable" data-spawn
+  <div class="fixScale postIT chip unselectable" data-spawn
        onpointerdown="newPostIT({ text:'stick anywhere' }, event)"
        x="0.05" y="0.05"
-       style="position:absolute;color:white;font-size:44px;transform:translate(-50%,-50%) scale(0.2);left:25px;top:25px;opacity:0.4;z-index:3;">+</div>
-
-</div><!-- /stage -->
+       style="position:fixed;color:white;font-size:44px;left:25px;top:25px;opacity:0.4;z-index:3;">+</div>
 
 <!-- ============================================================
      postIT logic
