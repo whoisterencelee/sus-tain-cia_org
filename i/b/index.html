@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="description" content="Sustainable use of Machine Models for Academic, Employment and Entrepreneurial Development">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/x-icon" href="favicon.ico">
+<link rel="apple-touch-icon" href="icon.jpg">
+
+<meta prefix="og: http://ogp.me/ns#" property="og:type" content="website" />
+<meta prefix="og: http://ogp.me/ns#" property="og:title" content="Imparting Argumental Intelligence" />
+<meta prefix="og: http://ogp.me/ns#" property="og:description" content="sustainable development using machine models" />
+<meta prefix="og: http://ogp.me/ns#" property="og:image" content="https://sustaincia.org/i/icon.png" />
+<meta prefix="og: http://ogp.me/ns#" property="og:url" content="https://sustaincia.org/i" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@sustaincia" />
+<meta name="twitter:domain" content="https://sustaincia.org" />
+<meta name="twitter:title" content="Imparting Argumental Intelligence" />
+<meta name="twitter:description" content="sustainable development using machine models" />
+<meta name="twitter:image" content="https://sustaincia.org/i/icon.png" />
+
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="theme-color" content="navy">
+
+<title> BAT.TLES.AI </title>
+
+<style>
+  /* ----- reset & base ----- */
+  .unselectable { -webkit-user-select: none; user-select: none; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  a { text-decoration: none; color: beige; }
+
+  html { overflow-x: hidden; overflow-y: auto; }
+
+  :root { --stage-scale: 1; }
+
+  @font-face {
+  	font-family: "cirquee";
+	src: url("./cirquee.ttf") format("truetype");
+	font-weight: normal;
+	font-style: normal;
+  }
+
+  body {
+    overflow: hidden;
+    position: relative;
+    background: radial-gradient(circle,#0355c4,#3eeeff);
+    background-size: 1280px 3000px;
+    font-family: 'cirquee', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    color: bisque;
+  }
+
+  /* The design surface, always scaled to viewport width.
+     body stays untransformed so position:fixed (video) is viewport-relative. */
+  .stage {
+    position: relative;
+    transform-origin: top left;
+    display: flow-root;
+    width:100vw;
+    height:100vh;
+  }
+  .stage > :first-child { margin-top: 0; }
+
+  /* ----- typography ----- */
+  h1, h2, h3 { font-weight: normal; letter-spacing: -0.02em; }
+  h1 { font-size: 2.8rem; }
+  h2 { font-size: 1.8rem; }
+</style>
+
+</head>
+<body>
+
+<!-- ============================================================
+     Fit: scale = viewport width / 1280, always. No horizontal
+     scroll, no scrollLeft, no centering math.
+     ============================================================ -->
+<!-- In this case we want the working area fill-in the screen
+<script>
+  function fit() {
+    const vw = document.documentElement.clientWidth;
+    document.documentElement.style.zoom = String( vw / 1280 );
+    document.documentElement.style.setProperty('--stage-scale', String( 1280 / vw ));
+  }
+  addEventListener('resize', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  fit();
+</script>
+-->
+
+<!-- ============================================================
+     Background video — fixed to viewport, faded bottom edge.
+     ============================================================ -->
+<style>
+  .stage-video {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    object-fit: cover;
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: -100;
+    -webkit-mask-image: linear-gradient(to bottom, black 0%, black 75%, transparent 100%);
+            mask-image: linear-gradient(to bottom, black 0%, black 75%, transparent 100%);
+  }
+</style>
+
+<video class="stage-video" autoplay muted loop>
+  <source src="cover.webm" type="video/webm" />
+</video>
+
+<!-- ============================================================
+     Language switcher (fixed to viewport)
+     ============================================================ -->
+<!--
+<script>
+  const urlParams = new URLSearchParams(window.location.search);
+  const langParam = urlParams.get('lang');
+  if (!langParam) {
+    const lang = navigator.language || navigator.userLanguage;
+    const langMap = { 'en': 'index.html' };
+    const file = langMap[lang] || langMap[lang.split('-')[0]] || 'index.html';
+    const currentFile = window.location.pathname.split('/').pop() || 'index.html';
+    if (currentFile !== file) window.location.href = file;
+  }
+</script>
+<style>
+  .lang { position: fixed; right: 0; top: 0; padding: 1em; z-index: 10; }
+  .lang a {
+    text-decoration: none;
+    border: 1px solid navy;
+    padding: 0.2em;
+    text-shadow: 0 0;
+    color: navy;
+    font-size: small;
+  }
+  .lang .selected { color: white; border: 1px solid white; }
+</style>
+
+<div class="lang unselectable fixScale">
+  <a class="selected" href="index.html?lang=en">EN</a>
+</div>
+-->
+
+<!-- ============================================================
+     The scaled 1280-wide design surface
+     ============================================================ -->
+<div class="stage" id="stage">
+
+  <!-- ============================================================
+       Hero
+       ============================================================ -->
+  <style>
+    .hero {
+      height:100%;
+      width:100%;
+      padding: 0 2em;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      overflow-x: clip;
+      position:absolute;
+    }
+    .hero h1 { font-size: 3rem; max-width: 900px; line-height: 1em; }
+    .hero h2 { font-size: 1.1rem; max-width: 900px; }
+  </style>
+
+  <section class="hero">
+    <h1> Bat.tles.ai </h1>
+    <h2> may the best project wins </h2>
+    <div>
+      <h2>Led by sustaincia.org
+      <!--
+      <a href="https://sustaincia.org/i" style="position:relative;z-index:1000;"> sustaincia.org
+      &nbsp;<img src="https://sustaincia.org/logo/favicon.png" style="width:1em;height:1em;margin-bottom:-0.1em;opacity:0.5;" />
+      </a>
+      -->
+      </h2>
+    </div>
+  </section>
+
+  <section class="yes" style="background:linear-gradient(180deg, #6FB89B 0%, #82C09D 100%);height:50%;">
+  </section>
+
+  <section class="no" style="background:linear-gradient(180deg, #F7BE86 0%, #EDA968 100%);height:50%;">
+  </section>
+
+  <!-- ============================================================
+       Sections + cards
+       ============================================================ -->
+  <style>
+    section { break-inside: avoid; }
+    section-title { display: block; margin: 1rem 0; text-align: center; }
+
+    .card-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 20px 10px;
+    }
+
+    .card {
+      width: 240px;
+      height: 240px;
+      overflow: hidden;
+      color: navy;
+      text-shadow: 0 0;
+      padding: 1.8rem 1.5rem;
+      transition: 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      gap: 0.5em;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      box-shadow: 6px -6px 4px rgba(0,0,0,0.25);
+    }
+    .card:hover { box-shadow: 8px -8px 4px rgba(0,0,0,0.25); }
+    .card h3 { font-size: 1.2rem; margin-bottom: 0.3rem; }
+    .card p  { color: #2c405a; font-size: 0.95rem; text-align: center; }
+
+    .die-gradient {
+      background:
+        repeating-linear-gradient(0deg,
+          rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px,
+          transparent 1px, transparent 13px),
+        repeating-linear-gradient(90deg,
+          rgba(0,0,0,0.05) 0px, rgba(0,0,0,0.05) 1px,
+          transparent 1px, transparent 13px),
+        linear-gradient(135deg,
+          #d100d1 0%, #ff0044 15%, #ff8800 30%, #eeff00 50%,
+          #00ff44 70%, #00ddff 85%, #0022cc 100%);
+      background-size: 100% 100%, 100% 100%, 200% 200%;
+      animation: shiftGradient 15s ease-in-out infinite alternate;
+    }
+    @keyframes shiftGradient {
+      0%   { background-position: 0% 0%, 0% 0%, 0% 50%; }
+      50%  { background-position: 0% 0%, 0% 0%, 100% 50%; }
+      100% { background-position: 0% 0%, 0% 0%, 0% 50%; }
+    }
+  </style>
+
+  <section>
+
+    <!-- ============================================================
+         Footnote
+         ============================================================ -->
+    <style>
+      .footnote {
+	width:100%;
+        font-size: 0.9rem;
+        padding: 1rem 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-content: end;
+	position:absolute;
+	bottom:0;
+	z-index:100;
+      }
+    </style>
+
+    <div class="footnote">
+      <p style="text-align:center;width:100%;color:white;text-shadow:none;font-size:x-small;">
+        © <a href=https://sustaincia.org>sustaincia.org</a> · <a href=https://sustaincia.org/i>Imparting Argumental Intelligence</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       postIT — % of the frame.
+       ============================================================ -->
+  <style>
+    .chip {
+      font-family: 'Segoe UI', 'Arial', sans-serif;
+      position: relative;
+      width: 280px;
+      height: 280px;
+      padding: 24px;
+      background: linear-gradient(145deg, lightgreen, #145230);
+      border-radius: 6px;
+      box-shadow:
+        0 12px 24px -8px rgba(0,0,0,0.95),
+        0 4px 8px rgba(0,0,0,0.6),
+        inset 0 1px 1px #ffffff18,
+        inset 0 -1px 2px #00000060,
+        0 0 0 2px #2f343e,
+        0 0 0 4px #0d0f13,
+        0 0 0 6px #1e2229;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -1px;
+      color: #9aa3b5;
+      text-shadow: 0 1px 2px #000000;
+      z-index: 2;
+    }
+    .chip::after {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      background: linear-gradient(160deg, #2e333e 0%, #1a1e26 100%);
+      border-radius: 3px;
+      box-shadow:
+        inset 0 1px 0 #ffffff12,
+        inset 0 -1px 0 #00000080,
+        inset 2px 0 0 #ffffff08,
+        inset -2px 0 0 #00000040,
+        0 0 0 1px #0e1015,
+        0 0 0 3px #2a2f3a40;
+      z-index: -1;
+    }
+
+    .postIT {
+      position: absolute;
+      color: #9aa3b5;
+      width: 130px;
+      height: 130px;
+      border-radius: 0;
+      padding: 1em;
+      transform-origin: center center;
+      transform: translate(-50%,-50%) scale(0.3);
+      text-shadow: 0 0;
+      display: flex;
+      flex-direction: column;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0px 2px 4px rgba(0,0,0,0.25);
+      text-overflow: ellipsis;
+      touch-action: none;
+      box-sizing: border-box;
+    }
+    .postIT:hover { transform: translate(-50%,-50%) scale(1); }
+    .postIT[contenteditable="true"]:empty::before {
+      content: "write your thoughts and press enter";
+      color: #6b7280;
+      pointer-events: none;
+    }
+
+    @property --spin {
+      syntax: "<angle>";
+      inherits: false;
+      initial-value: 0deg;
+    }
+    @keyframes postIT-sending {
+      from { --spin: 0deg; }
+      to   { --spin: 360deg; }
+    }
+    .postIT.postit-sending {
+      animation: postIT-sending 1.2s linear infinite;
+      background-image: linear-gradient(var(--spin, 0deg), lightgreen, #145230);
+      color: #e5f5ea;
+      background-color: transparent;
+    }
+    .postIT.postit-error { outline: 1px solid #ef4444; }
+  </style>
+
+  <div id="posting" class="unselectable"
+       style="position:absolute;top:0;left:0;width:100%;height:100%;text-align:center;z-index:2;">
+    <div class="postIT chip" x="0.52" y="0.08" t="1700000000001">Collectively follow the latest in AI development</div>
+    <div class="postIT chip" x="0.82" y="0.12" t="1700000000002">Build skills from the ground up</div>
+    <div class="postIT chip" x="0.95" y="0.26" t="1700000000003">Demonstrate practical solutions</div>
+    <div class="postIT chip" x="0.40" y="0.25" t="1700000000004">Scale cost-effectively</div>
+    <div class="postIT chip" x="0.67" y="0.27" t="1700000000005">Collaborative design with stakeholders</div>
+    <div class="postIT chip" x="0.12" y="0.26" t="1700000000006">Keep control and avoid misdirection</div>
+  </div>
+
+</div><!-- /stage -->
+
+  <style>
+  /* needs to be declared after postIT */
+  .fixScale {
+    transform: translate(0 0) scale(var(--stage-scale, 0.3));
+    transform-origin: 0 0;
+    text-align:right;
+  }
+  .fixScale:hover {
+    transform: translate(0 0) scale(var(--stage-scale, 0.3));
+    transform-origin: 0 0;
+  }
+  </style>
+
+  <!-- new postIT -->
+  <div class=unselectable style="position:fixed;color:white;padding:0;font-size:44px;width:100%;top:calc(25% - 45px - 44px);opacity:0.4;z-index:3;display:flex;flex-direction:column;align-items:center;">
+	  <div style=opacity:0.5;margin:0.0em;>Great</div>
+	  <div class="fixScale postIT chip unselectable" data-spawn
+	       onpointerdown="newPostIT({ text:'stick anywhere' }, event)"
+	       x="0.05" y="0.05"
+	       style="position:relative;width:90px;height:90px;color:white;padding:0;font-size:44px;z-index:3;">＋</div>
+  </div>
+
+  <!-- new postIT -->
+  <div class=unselectable style="position:fixed;color:white;padding:0;font-size:44px;width:100%;top:calc(75% - 45px - 44px);opacity:0.4;z-index:3;display:flex;flex-direction:column;align-items:center;">
+	  <div class="fixScale postIT chip unselectable" data-spawn
+	       onpointerdown="newPostIT({ text:'stick anywhere' }, event)"
+	       x="0.05" y="0.05"
+	       style="position:relative;width:90px;height:90px;color:white;padding:0;font-size:44px;z-index:3;">＋</div>
+	  <div style=opacity:0.5;margin:0.15em;>Iterate</div>
+  </div>
+
+<!-- ============================================================
+     postIT logic
+     ============================================================ -->
+<script>
+  const STORAGE_KEY = 'postIT.v1';
+  const FORM_URL = 'https://functional.limited/forms';
+  const posting = document.getElementById('posting');
+
+  let drag = null;
+  let dragging = false;
+
+  function applyPinned(note, x, y) {
+    note.dataset.x = String(x);
+    note.dataset.y = String(y);
+    note.style.left = (x * 100) + '%';
+    note.style.top  = (y * 100) + '%';
+  }
+
+  function viewportToPosting(clientX, clientY) {
+    const pr = posting.getBoundingClientRect();
+    return { x: (clientX - pr.left) / pr.width, y: (clientY - pr.top) / pr.height };
+  }
+
+  function serialize() {
+    return [...posting.querySelectorAll('.postIT')].map((note) => ({
+      text: note.textContent,
+      t:    Number(note.dataset.t) || 0,
+      x:    parseFloat(note.dataset.x),
+      y:    parseFloat(note.dataset.y),
+    }));
+  }
+
+  function saveLayout() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(serialize())); } catch {}
+  }
+
+  function hydrate() {
+    let entries = null;
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (Array.isArray(raw) && raw.length) {
+        entries = raw
+          .map((p) => ({
+            text: typeof p.text === 'string' ? p.text : '',
+            t:    Number(p.t),
+            x:    Number(p.x),
+            y:    Number(p.y),
+          }))
+          .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.t);
+      }
+    } catch {}
+
+    if (!entries || !entries.length) {
+      entries = [...posting.querySelectorAll('.postIT')].map((note, i) => {
+        const x = parseFloat(note.getAttribute('x'));
+        const y = parseFloat(note.getAttribute('y'));
+        const t = Number(note.getAttribute('t'));
+        return {
+          text: note.textContent,
+          t: Number.isFinite(t) && t ? t : Date.now() + i,
+          x: Number.isFinite(x) ? x : 0.5,
+          y: Number.isFinite(y) ? y : 0.5,
+        };
+      });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch {}
+    }
+
+    if (!entries.length) return;
+
+    posting.innerHTML = '';
+    for (const p of entries) {
+      const note = document.createElement('div');
+      note.classList.add('postIT', 'chip');
+      note.textContent = p.text || '';
+      note.dataset.t = String(p.t);
+      note.contentEditable = 'false';
+      applyPinned(note, p.x, p.y);
+      posting.appendChild(note);
+    }
+  }
+  hydrate();
+
+  posting.addEventListener('pointerdown', (e) => {
+    if (dragging && drag && drag.isNew) return;
+    if (e.target.closest('[data-spawn]')) return;
+    const note = e.target.closest('.postIT');
+    if (!note) return;
+    if (note.isContentEditable) return;
+
+    const pr = posting.getBoundingClientRect();
+    const pointer = {
+      x: (e.clientX - pr.left) / pr.width,
+      y: (e.clientY - pr.top)  / pr.height,
+    };
+    const pos = {
+      x: parseFloat(note.dataset.x),
+      y: parseFloat(note.dataset.y),
+    };
+
+    drag = {
+      note,
+      pointerId: e.pointerId,
+      grabOffset: { x: pointer.x - pos.x, y: pointer.y - pos.y },
+      moved: false,
+      isNew: false,
+    };
+    dragging = true;
+    note.style.zIndex = 1000;
+
+    posting.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  posting.addEventListener('pointermove', (e) => {
+    if (!dragging || !drag) return;
+    const pr = posting.getBoundingClientRect();
+    const x = (e.clientX - pr.left) / pr.width  - drag.grabOffset.x;
+    const y = (e.clientY - pr.top)  / pr.height - drag.grabOffset.y;
+    drag.note.style.left = (x * 100) + '%';
+    drag.note.style.top  = (y * 100) + '%';
+    drag.moved = true;
+  });
+
+  function endDrag(e) {
+    if (!dragging || !drag) return;
+
+    if (drag.isNew && e.pointerId === drag.pointerId) {
+      drag.pointerId = null;
+      return;
+    }
+
+    posting.releasePointerCapture(e.pointerId);
+
+    const note = drag.note;
+    const p = {
+      x: parseFloat(note.style.left) / 100,
+      y: parseFloat(note.style.top)  / 100,
+    };
+    applyPinned(note, p.x, p.y);
+    note.style.zIndex = '';
+
+    if (drag.moved) saveLayout();
+
+    if (drag.isNew) {
+      note.textContent = '';
+      note.contentEditable = 'true';
+      note.focus();
+      const range = document.createRange();
+      range.selectNodeContents(note);
+      range.collapse(true);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    drag = null;
+    dragging = false;
+  }
+
+  posting.addEventListener('pointerup', endDrag);
+  posting.addEventListener('pointercancel', endDrag);
+
+  posting.addEventListener('focusout', (e) => {
+    const note = e.target.closest('.postIT');
+    if (!note) return;
+
+    note.contentEditable = 'false';
+    const txt = note.textContent.trim();
+
+    if (!txt) {
+      note.remove();
+      saveLayout();
+      return;
+    }
+
+    if (note.dataset.t) return;
+
+    const t = Date.now();
+    note.dataset.t = String(t);
+    saveLayout();
+
+    const x = parseFloat(note.dataset.x);
+    const y = parseFloat(note.dataset.y);
+
+    note.classList.add('postit-sending');
+    submitPostIT({ text: txt, x, y, t })
+      .then((ok) => {
+        note.classList.remove('postit-sending');
+        if (!ok) note.classList.add('postit-error');
+      })
+      .catch(() => {
+        note.classList.remove('postit-sending');
+        note.classList.add('postit-error');
+      });
+  });
+
+  async function submitPostIT({ text, x, y, t },
+                              { maxAttempts = 6, baseDelay = 1000, maxDelay = 8000 } = {}) {
+    const body = new URLSearchParams({
+      text,
+      x:  x.toFixed(4),
+      y:  y.toFixed(4),
+      t:  String(t),
+      _next: 'https://sustaincia.org/i?success',
+      _to:   'https://sustaincia.org/i/postIT',
+    });
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const res = await fetch(FORM_URL, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body,
+        });
+        if (res.type === 'opaqueredirect' || res.ok) return true;
+      } catch { /* retry */ }
+
+      if (attempt < maxAttempts) {
+        const delay = Math.min(baseDelay * 2 ** (attempt - 1), maxDelay);
+        await new Promise((r) => setTimeout(r, delay));
+      }
+    }
+    return false;
+  }
+
+  posting.addEventListener('dblclick', (e) => {
+    if (!e.shiftKey) return;
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  });
+
+  function newPostIT({ text = 'stick anywhere' } = {}, evt) {
+    evt.stopPropagation();
+    evt.preventDefault();
+
+    const note = document.createElement('div');
+    note.classList.add('postIT', 'chip');
+    note.textContent = text;
+    note.contentEditable = 'false';
+
+    posting.appendChild(note);
+
+    const p0 = viewportToPosting(evt.clientX, evt.clientY);
+    applyPinned(note, p0.x, p0.y);
+
+    const pr = posting.getBoundingClientRect();
+    const pointer = {
+      x: (evt.clientX - pr.left) / pr.width,
+      y: (evt.clientY - pr.top)  / pr.height,
+    };
+
+    drag = {
+      note,
+      pointerId: evt.pointerId,
+      grabOffset: { x: pointer.x - p0.x, y: pointer.y - p0.y },
+      moved: false,
+      isNew: true,
+    };
+    dragging = true;
+    note.style.zIndex = 1000;
+
+    posting.setPointerCapture(evt.pointerId);
+
+    note.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); note.blur(); }
+    });
+
+    return note;
+  }
+</script>
+
+</body>
+</html>
