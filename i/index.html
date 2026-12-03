@@ -340,7 +340,10 @@
       touch-action: none;
       box-sizing: border-box;
     }
-    .postIT:hover { transform: translate(-50%,-50%) scale(1); }
+    .postIT:hover,
+	.postIT.dragging,
+	.postIT[contenteditable="true"] {
+    	  transform: translate(-50%,-50%) scale(1); }
     .postIT[contenteditable="true"]:empty::before {
       content: "write your thoughts and press enter";
       color: #6b7280;
@@ -400,7 +403,7 @@
      postIT logic
      ============================================================ -->
 <script>
-  const STORAGE_KEY = 'postIT.v1';
+  const STORAGE_KEY = document.location.href+'postIT.v1';
   const FORM_URL = 'https://functional.limited/forms';
   const posting = document.getElementById('posting');
 
@@ -503,6 +506,7 @@
       isNew: false,
     };
     dragging = true;
+    note.classList.add('dragging')
     note.style.zIndex = 1000;
 
     posting.setPointerCapture(e.pointerId);
@@ -530,6 +534,7 @@
     posting.releasePointerCapture(e.pointerId);
 
     const note = drag.note;
+    note.classList.remove('dragging')
     const p = {
       x: parseFloat(note.style.left) / 100,
       y: parseFloat(note.style.top)  / 100,
@@ -633,7 +638,7 @@
     evt.preventDefault();
 
     const note = document.createElement('div');
-    note.classList.add('postIT', 'chip');
+    note.classList.add('postIT', 'chip' , 'dragging' );
     note.textContent = text;
     note.contentEditable = 'false';
 

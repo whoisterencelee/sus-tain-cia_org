@@ -183,12 +183,6 @@
     </div>
   </section>
 
-  <style>
-  @media (orientation: landscape) {
-  }
-  @media (orientation: portrait) {
-  }
-  </style>
   <section class="yes" style="display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(180deg, #6FB89B 0%, #82C09D 100%);height:50%;width:100%;">
 	  <h2>Amazing</h2>
 	  <!-- new postIT -->
@@ -363,7 +357,11 @@
       touch-action: none;
       box-sizing: border-box;
     }
-    .postIT:hover { transform: translate(-50%,-50%) scale(1); }
+    .postIT:hover,
+    	.postIT.dragging,
+	.postIT[contenteditable="true"] { 
+		transform: translate(-50%,-50%) scale(1); 
+	}
     .postIT[contenteditable="true"]:empty::before {
       content: "write your thoughts and press enter";
       color: #6b7280;
@@ -393,9 +391,9 @@
     <div class="postIT chip" x="0.52" y="0.08" t="1700000000001">Collectively follow the latest in AI development</div>
     <div class="postIT chip" x="0.82" y="0.12" t="1700000000002">Build skills from the ground up</div>
     <div class="postIT chip" x="0.95" y="0.26" t="1700000000003">Demonstrate practical solutions</div>
-    <div class="postIT chip" x="0.40" y="0.25" t="1700000000004">Scale cost-effectively</div>
-    <div class="postIT chip" x="0.67" y="0.27" t="1700000000005">Collaborative design with stakeholders</div>
-    <div class="postIT chip" x="0.12" y="0.26" t="1700000000006">Keep control and avoid misdirection</div>
+    <div class="postIT chip" x="0.80" y="0.75" t="1700000000004">Scale cost-effectively</div>
+    <div class="postIT chip" x="0.67" y="0.87" t="1700000000005">Collaborative design with stakeholders</div>
+    <div class="postIT chip" x="0.32" y="0.96" t="1700000000006">Keep control and avoid misdirection</div>
   </div>
 
 </div><!-- /stage -->
@@ -420,7 +418,7 @@
      postIT logic
      ============================================================ -->
 <script>
-  const STORAGE_KEY = 'postIT.v1';
+  const STORAGE_KEY = document.location.href+'postIT.v1';
   const FORM_URL = 'https://functional.limited/forms';
   const posting = document.getElementById('posting');
 
@@ -524,6 +522,7 @@
     };
     dragging = true;
     note.style.zIndex = 1000;
+    note.classList.add('dragging')
 
     posting.setPointerCapture(e.pointerId);
     e.preventDefault();
@@ -550,6 +549,7 @@
     posting.releasePointerCapture(e.pointerId);
 
     const note = drag.note;
+    note.classList.remove('dragging')
     const p = {
       x: parseFloat(note.style.left) / 100,
       y: parseFloat(note.style.top)  / 100,
@@ -653,7 +653,7 @@
     evt.preventDefault();
 
     const note = document.createElement('div');
-    note.classList.add('postIT', 'chip');
+    note.classList.add('postIT', 'chip' , 'dragging' );
     note.textContent = text;
     note.contentEditable = 'false';
 
