@@ -652,6 +652,31 @@
     evt.stopPropagation();
     evt.preventDefault();
 
+    // If a note is mid-edit, blur it so focusout commits (has text) or removes (empty).
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && posting.contains(ae) &&
+		    ae.classList && ae.classList.contains('postIT')) {
+	    ae.blur();
+    }
+
+    // If a previous spawn is still "held" in drag state, drop it.
+    if (drag && drag.note && !drag.note.dataset.t) {
+	    drag.note.remove();
+    }
+    if (drag) {
+	    try { if (drag.pointerId != null) posting.releasePointerCapture(drag.pointerId); } catch {}
+	    if (drag.note) drag.note.classList.remove('dragging');
+    }
+    drag = null;
+    dragging = false;
+
+    // Sweep any other orphaned, never-committed notes.
+    let swept = false;
+    for (const n of [...posting.querySelectorAll('.postIT')]) {
+	    if (!n.dataset.t) { n.remove(); swept = true; }
+    }
+    if (swept) saveLayout();
+
     const note = document.createElement('div');
     note.classList.add('postIT', 'chip' , 'dragging' );
     note.textContent = text;
