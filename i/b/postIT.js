@@ -1,12 +1,14 @@
 /* made by whoisterencelee */
 
 const STORAGE_KEY = document.location.href + 'postIT.v1';
+const PENDING_KEY = document.location.href + 'postIT.v1.pending';
 const FORM_URL    = 'https://functional.limited/forms';
-const JOIN_URL    = 'https://' + document.location.hostname + '/sustaincia.org/i/b/data/join.json';
+const JOIN_URL    = 'https://functional.limited/sustaincia.org/i/b/data/join.json';
 const posting     = document.getElementById('posting');
 
 let drag = null;
 let dragging = false;
+let pendingKeys = new Set();
 
 function applyPinned(note, x, y) {
   note.dataset.x = String(x);
@@ -27,11 +29,10 @@ function keyOf(n) {
 
 function normalize(p) {
   return {
-    text:    typeof p.text === 'string' ? p.text : '',
-    t:       Number(p.t),
-    x:       Number(p.x),
-    y:       Number(p.y),
-    pending: !!p.pending,
+    text: typeof p.text === 'string' ? p.text : '',
+    t:    Number(p.t),
+    x:    Number(p.x),
+    y:    Number(p.y),
   };
 }
 
@@ -53,16 +54,21 @@ function hasCounter() {
   return typeof postIT !== 'undefined' && postIT && typeof postIT.counter === 'function';
 }
 
+// The canonical note payload: exactly the note data, nothing local-only.
+function noteToJSON(note) {
+  return {
+    text: note.textContent.trim(),
+    t:    Number(note.dataset.t),
+    x:    parseFloat(note.dataset.x),
+    y:    parseFloat(note.dataset.y),
+  };
+}
+
+// serialize() is pure note data. Pending state lives in pendingKeys.
 function serialize() {
   if (hasCounter()) postIT.counter();
   return [...posting.querySelectorAll('.postIT')].map((note) => {
-    const noteJSON = {
-      text:    note.textContent,
-      t:       Number(note.dataset.t) || 0,
-      x:       parseFloat(note.dataset.x),
-      y:       parseFloat(note.dataset.y),
-      pending: note.dataset.pending === '1',
-    };
+    const noteJSON = noteToJSON(note);
     if (hasCounter()) postIT.counter(noteJSON);
     return noteJSON;
   });
@@ -80,6 +86,34 @@ function readCache() {
   } catch { return []; }
 }
 
+// --- pending sidecar -------------------------------------------------------
+
+function loadPending() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PENDING_KEY));
+    if (Array.isArray(raw)) pendingKeys = new Set(raw);
+  } catch {}
+}
+
+function savePending() {
+  try { localStorage.setItem(PENDING_KEY, JSON.stringify([...pendingKeys])); } catch {}
+}
+
+// Syncs both the source-of-truth Set and the DOM attribute used by CSS.
+function markPending(n, el) {
+  pendingKeys.add(keyOf(n));
+  savePending();
+  if (el) el.dataset.pending = '1';
+}
+
+function clearPending(n, el) {
+  pendingKeys.delete(keyOf(n));
+  savePending();
+  if (el) delete el.dataset.pending;
+}
+
+// --- rendering -------------------------------------------------------------
+
 // Must run before any render(), which wipes the initial markup.
 function domDefaults() {
   return [...posting.querySelectorAll('.postIT')].map((note, i) => {
@@ -87,11 +121,10 @@ function domDefaults() {
     const y = parseFloat(note.getAttribute('y'));
     const t = Number(note.getAttribute('t'));
     return {
-      text:    note.textContent,
-      t:       Number.isFinite(t) && t ? t : Date.now() + i,
-      x:       Number.isFinite(x) ? x : 0.5,
-      y:       Number.isFinite(y) ? y : 0.5,
-      pending: false,
+      text: note.textContent.trim(),
+      t:    Number.isFinite(t) && t ? t : Date.now() + i,
+      x:    Number.isFinite(x) ? x : 0.5,
+      y:    Number.isFinite(y) ? y : 0.5,
     };
   });
 }
@@ -104,7 +137,7 @@ function render(notes) {
     note.textContent = p.text || '';
     note.dataset.t = String(p.t);
     note.contentEditable = 'false';
-    if (p.pending) note.dataset.pending = '1';
+    if (pendingKeys.has(keyOf(p))) note.dataset.pending = '1';
     applyPinned(note, p.x, p.y);
     posting.appendChild(note);
   }
@@ -113,6 +146,8 @@ function render(notes) {
     notes.forEach((n) => postIT.counter(n));
   }
 }
+
+// --- hydration -------------------------------------------------------------
 
 async function fetchRemote() {
   const res = await fetch(JOIN_URL, { cache: 'no-store' });
@@ -125,40 +160,49 @@ async function fetchRemote() {
 async function hydrate() {
   const dom   = domDefaults();       // capture markup notes first
   const cache = readCache();
+  loadPending();
 
   if (cache.length) render(cache);   // instant first paint
 
   let remote = null;
   try { remote = await fetchRemote(); } catch {}
 
-  const pending = cache.filter((p) => p.pending);
-
   // Remote is the source of truth on reload; DOM defaults are permanent,
-  // pending entries survive so they can be retried.
-  const merged = remote
-    ? merge(dom, pending, remote)
-    : merge(dom, cache);             // offline: keep cache, don't wipe
+  // pending entries are tracked separately so they survive cache overwrite.
+  const merged = remote ? merge(dom, cache, remote) : merge(dom, cache);
 
   render(merged);
   if (remote) saveLayout();          // cache := current rendered state
 
-  if (remote) for (const p of pending) retryPending(p);
+  if (remote) {
+    // Prune pending keys for notes that no longer exist anywhere.
+    const alive = new Set(merged.map(keyOf));
+    let pruned = false;
+    for (const k of [...pendingKeys]) {
+      if (!alive.has(k)) { pendingKeys.delete(k); pruned = true; }
+    }
+    if (pruned) savePending();
+
+    for (const n of merged) {
+      if (pendingKeys.has(keyOf(n))) retryPending(n);
+    }
+  }
 }
 
 async function retryPending(n) {
   const ok = await submitPostIT(n);
   if (!ok) return;
+
   const note = [...posting.querySelectorAll('.postIT')].find(
-    (el) => Number(el.dataset.t) === n.t && el.textContent === n.text
+    (el) => Number(el.dataset.t) === Number(n.t) && el.textContent === n.text
   );
-  if (note) {
-    delete note.dataset.pending;
-    note.classList.remove('postit-error', 'postit-sending');
-  }
-  saveLayout();
+  clearPending(n, note);
+  if (note) note.classList.remove('postit-error', 'postit-sending');
 }
 
 hydrate();
+
+// --- pointer / drag --------------------------------------------------------
 
 posting.addEventListener('pointerdown', (e) => {
   if (dragging && drag && drag.isNew) return;
@@ -221,9 +265,26 @@ function endDrag(e) {
   applyPinned(note, p.x, p.y);
   note.style.zIndex = '';
 
-  // NOTE: drag positions are intentionally NOT persisted.
-  // Remote is the source of truth on reload, so saving here would only
-  // cause a visible "snap back" on the next first paint.
+  // Persist moved positions for existing notes. New notes (no `t` yet) are
+  // committed by focusout instead.
+  if (drag.moved && note.dataset.t) {
+    const payload = noteToJSON(note);
+
+    saveLayout();
+    markPending(payload, note);
+
+    note.classList.add('postit-sending');
+    submitPostIT(payload)
+      .then((ok) => {
+        note.classList.remove('postit-sending');
+        if (ok) clearPending(payload, note);
+        else    note.classList.add('postit-error');
+      })
+      .catch(() => {
+        note.classList.remove('postit-sending');
+        note.classList.add('postit-error');
+      });
+  }
 
   if (drag.isNew) {
     note.textContent = '';
@@ -244,6 +305,8 @@ function endDrag(e) {
 posting.addEventListener('pointerup', endDrag);
 posting.addEventListener('pointercancel', endDrag);
 
+// --- note commit -----------------------------------------------------------
+
 posting.addEventListener('focusout', (e) => {
   const note = e.target.closest('.postIT');
   if (!note) return;
@@ -261,22 +324,17 @@ posting.addEventListener('focusout', (e) => {
 
   const t = Date.now();
   note.dataset.t = String(t);
-  note.dataset.pending = '1';       // in cache until POST confirms
-  saveLayout();
 
-  const x = parseFloat(note.dataset.x);
-  const y = parseFloat(note.dataset.y);
+  const payload = noteToJSON(note);
+  saveLayout();
+  markPending(payload, note);
 
   note.classList.add('postit-sending');
-  submitPostIT({ text: txt, x, y, t })
+  submitPostIT(payload)
     .then((ok) => {
       note.classList.remove('postit-sending');
-      if (ok) {
-        delete note.dataset.pending;
-        saveLayout();
-      } else {
-        note.classList.add('postit-error');
-      }
+      if (ok) clearPending(payload, note);
+      else    note.classList.add('postit-error');
     })
     .catch(() => {
       note.classList.remove('postit-sending');
@@ -314,11 +372,16 @@ async function submitPostIT({ text, x, y, t },
   return false;
 }
 
+// --- reset -----------------------------------------------------------------
+
 posting.addEventListener('dblclick', (e) => {
   if (!e.shiftKey) return;
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(PENDING_KEY);
   location.reload();
 });
+
+// --- spawn -----------------------------------------------------------------
 
 function newPostIT({ text = 'stick anywhere' } = {}, evt) {
   evt.stopPropagation();
