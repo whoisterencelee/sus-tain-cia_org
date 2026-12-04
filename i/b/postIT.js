@@ -1,14 +1,56 @@
 /* made by whoisterencelee */
 
-const STORAGE_KEY = document.location.href + 'postIT.v1';
-const PENDING_KEY = document.location.href + 'postIT.v1.pending';
+const STORAGE_KEY = document.location.href + '/postIT.v1';
+const PENDING_KEY = document.location.href + '/postIT.v1.pending';
 const FORM_URL    = 'https://functional.limited/forms';
-const JOIN_URL    = 'https://functional.limited/sustaincia.org/i/b/data/join.json';
+const JOIN_BASE   = 'https://functional.limited/sustaincia.org/i/b/data/';
+const JOIN_URL    = JOIN_BASE + 'join.json';
 const posting     = document.getElementById('posting');
 
 let drag = null;
 let dragging = false;
 let pendingKeys = new Set();
+
+// --- session ---------------------------------------------------------------
+
+// Long, collision-resistant, filename-safe. 32 hex chars = 128 bits.
+function generateSession() {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Valid filename string: [A-Za-z0-9._-], no leading dot, reasonable length.
+function validSession(s) {
+  return typeof s === 'string'
+      && /^[A-Za-z0-9_-][A-Za-z0-9._-]{7,127}$/.test(s)
+      && !s.includes('..');
+}
+
+// On a bare visit: generate a session, adopt it into the URL, but read
+// join.json for THIS load only (seed content so the board isn't empty).
+// The rewritten URL means the next load reads <s>.json — just this session.
+// Sharing that URL puts everyone on the same session.
+function resolveSession() {
+  const params = new URLSearchParams(location.search);
+  const fromQuery = params.get('s');
+
+  if (fromQuery && validSession(fromQuery)) {
+    return { session: fromQuery, remote: JOIN_BASE + encodeURIComponent(fromQuery) + '.json' };
+  }
+
+  const session = generateSession();
+  params.set('s', session);
+  try {
+    const url = location.pathname + '?' + params.toString() + location.hash;
+    history.replaceState(history.state, '', url);
+  } catch {}
+  return { session, remote: JOIN_URL };
+}
+
+const { session: SESSION, remote: REMOTE_URL } = resolveSession();
+
+// --- helpers ---------------------------------------------------------------
 
 function applyPinned(note, x, y) {
   note.dataset.x = String(x);
@@ -22,15 +64,16 @@ function viewportToPosting(clientX, clientY) {
   return { x: (clientX - pr.left) / pr.width, y: (clientY - pr.top) / pr.height };
 }
 
-// composite key: (t, text)
+// composite key: (s, t, text)
 function keyOf(n) {
-  return JSON.stringify([Number(n.t), String(n.text || '')]);
+  return JSON.stringify([String(n.s || ''), Number(n.t), String(n.text || '')]);
 }
 
 function normalize(p) {
   return {
     text: typeof p.text === 'string' ? p.text : '',
     t:    Number(p.t),
+    s:    typeof p.s === 'string' && p.s ? p.s : SESSION,
     x:    Number(p.x),
     y:    Number(p.y),
   };
@@ -41,7 +84,7 @@ function validNote(p) {
       && Number.isFinite(p.x) && Number.isFinite(p.y);
 }
 
-// later sources win on (t, text) collisions
+// later sources win on (s, t, text) collisions
 function merge(...sources) {
   const byKey = new Map();
   for (const src of sources) for (const n of src) byKey.set(keyOf(n), n);
@@ -59,6 +102,7 @@ function noteToJSON(note) {
   return {
     text: note.textContent.trim(),
     t:    Number(note.dataset.t),
+    s:    SESSION,
     x:    parseFloat(note.dataset.x),
     y:    parseFloat(note.dataset.y),
   };
@@ -123,6 +167,7 @@ function domDefaults() {
     return {
       text: note.textContent.trim(),
       t:    Number.isFinite(t) && t ? t : Date.now() + i,
+      s:    SESSION,
       x:    Number.isFinite(x) ? x : 0.5,
       y:    Number.isFinite(y) ? y : 0.5,
     };
@@ -150,7 +195,7 @@ function render(notes) {
 // --- hydration -------------------------------------------------------------
 
 async function fetchRemote() {
-  const res = await fetch(JOIN_URL, { cache: 'no-store' });
+  const res = await fetch(REMOTE_URL, { cache: 'no-store' });
   if (!res.ok) throw new Error('remote ' + res.status);
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error('remote not array');
@@ -158,23 +203,28 @@ async function fetchRemote() {
 }
 
 async function hydrate() {
-  const dom   = domDefaults();       // capture markup notes first
-  const cache = readCache();
+  const dom = domDefaults();       // capture markup notes first
   loadPending();
 
-  if (cache.length) render(cache);   // instant first paint
+  // Instant first paint from cache (pending notes get retried below).
+  const cache = readCache();
+  if (cache.length) render(cache);
 
   let remote = null;
   try { remote = await fetchRemote(); } catch {}
 
-  // Remote is the source of truth on reload; DOM defaults are permanent,
-  // pending entries are tracked separately so they survive cache overwrite.
-  const merged = remote ? merge(dom, cache, remote) : merge(dom, cache);
-
-  render(merged);
-  if (remote) saveLayout();          // cache := current rendered state
-
+  let merged;
   if (remote) {
+    // Remote is the source of truth: drop everything cache-only.
+    // Only DOM defaults (permanent markup) and remote survive. Pending
+    // notes are re-added so in-flight writes aren't lost.
+    const pendingNotes = cache.filter((n) => pendingKeys.has(keyOf(n)));
+    merged = merge(dom, pendingNotes, remote);
+
+    // Cache := current rendered state (remote + permanent DOM + pending).
+    render(merged);
+    saveLayout();
+
     // Prune pending keys for notes that no longer exist anywhere.
     const alive = new Set(merged.map(keyOf));
     let pruned = false;
@@ -186,6 +236,10 @@ async function hydrate() {
     for (const n of merged) {
       if (pendingKeys.has(keyOf(n))) retryPending(n);
     }
+  } else {
+    // No remote: fall back to cache + permanent DOM defaults.
+    merged = merge(dom, cache);
+    render(merged);
   }
 }
 
@@ -342,13 +396,14 @@ posting.addEventListener('focusout', (e) => {
     });
 });
 
-async function submitPostIT({ text, x, y, t },
+async function submitPostIT({ text, x, y, t, s },
                             { maxAttempts = 6, baseDelay = 1000, maxDelay = 8000 } = {}) {
   const body = new URLSearchParams({
     text,
     x:  x.toFixed(4),
     y:  y.toFixed(4),
     t:  String(t),
+    s:  String(s || SESSION),
     _next: 'https://sustaincia.org/i?success',
     _to:   'https://sustaincia.org/i/postIT',
   });
