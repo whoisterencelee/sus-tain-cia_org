@@ -1,11 +1,36 @@
 /* made by whoisterencelee */
 
-const STORAGE_KEY = document.location.href + '/postIT.v1';
-const PENDING_KEY = document.location.href + '/postIT.v1.pending';
-const FORM_URL    = 'https://functional.limited/forms';
-const JOIN_BASE   = 'https://functional.limited/sustaincia.org/i/b/data/';
-const JOIN_URL    = JOIN_BASE + 'join.json';
-const posting     = document.getElementById('posting');
+/* sample setup
+  let amazing = 0
+  let iterate = 0
+
+  postIT = {
+    submit : 'https://functional.limited/forms',
+    data : 'https://functional.limited/sustaincia.org/i/b/data/',
+    dom : document.getElementById( 'posting' ),
+    counter : function( j ){
+	if( typeof j == 'undefined' ){
+		amazing = 0
+		iterate = 0
+		return
+	}
+	if( j.y <= 0.5 ) amazing++
+	else iterate++
+
+	document.getElementById("yes").textContent = amazing
+	document.getElementById("no").textContent = iterate
+    }
+  }
+*/
+
+// --- defaults
+
+postIT = typeof postIT == 'object' ? postIT : {}
+postIT.submit = postIT.submit ? postIT.submit : "https://functional.limited/forms"
+postIT.dom = postIT.dom ? postIT.dom : document.getElementById( "posting" )
+postIT.data = postIT.data ? postIT.data : "https://functional.limited/" + document.location.hostname + document.location.pathname + "data/" 
+postIT.data = /\/$/.test( postIT.data ) ? postIT.data : postIT.data + "/"
+const JSON_INIT = postIT.data + 'join.json';
 
 let drag = null;
 let dragging = false;
@@ -36,7 +61,7 @@ function resolveSession() {
   const fromQuery = params.get('s');
 
   if (fromQuery && validSession(fromQuery)) {
-    return { session: fromQuery, remote: JOIN_BASE + encodeURIComponent(fromQuery) + '.json' };
+    return { session: fromQuery, remote: postIT.data + encodeURIComponent(fromQuery) + '.json' };
   }
 
   const session = generateSession();
@@ -45,10 +70,12 @@ function resolveSession() {
     const url = location.pathname + '?' + params.toString() + location.hash;
     history.replaceState(history.state, '', url);
   } catch {}
-  return { session, remote: JOIN_URL };
+  return { session, remote: JSON_INIT };
 }
 
 const { session: SESSION, remote: REMOTE_URL } = resolveSession();
+const STORAGE_KEY = postIT.data + SESSION + '.json';
+const PENDING_KEY = postIT.data + SESSION + '.pending';
 
 // --- helpers ---------------------------------------------------------------
 
@@ -60,7 +87,7 @@ function applyPinned(note, x, y) {
 }
 
 function viewportToPosting(clientX, clientY) {
-  const pr = posting.getBoundingClientRect();
+  const pr = postIT.dom.getBoundingClientRect();
   return { x: (clientX - pr.left) / pr.width, y: (clientY - pr.top) / pr.height };
 }
 
@@ -111,7 +138,7 @@ function noteToJSON(note) {
 // serialize() is pure note data. Pending state lives in pendingKeys.
 function serialize() {
   if (hasCounter()) postIT.counter();
-  return [...posting.querySelectorAll('.postIT')].map((note) => {
+  return [...postIT.dom.querySelectorAll('.postIT')].map((note) => {
     const noteJSON = noteToJSON(note);
     if (hasCounter()) postIT.counter(noteJSON);
     return noteJSON;
@@ -160,7 +187,7 @@ function clearPending(n, el) {
 
 // Must run before any render(), which wipes the initial markup.
 function domDefaults() {
-  return [...posting.querySelectorAll('.postIT')].map((note, i) => {
+  return [...postIT.dom.querySelectorAll('.postIT')].map((note, i) => {
     const x = parseFloat(note.getAttribute('x'));
     const y = parseFloat(note.getAttribute('y'));
     const t = Number(note.getAttribute('t'));
@@ -175,7 +202,7 @@ function domDefaults() {
 }
 
 function render(notes) {
-  posting.innerHTML = '';
+  postIT.dom.innerHTML = '';
   for (const p of notes) {
     const note = document.createElement('div');
     note.classList.add('postIT', 'chip');
@@ -184,7 +211,7 @@ function render(notes) {
     note.contentEditable = 'false';
     if (pendingKeys.has(keyOf(p))) note.dataset.pending = '1';
     applyPinned(note, p.x, p.y);
-    posting.appendChild(note);
+    postIT.dom.appendChild(note);
   }
   if (hasCounter()) {
     postIT.counter();
@@ -247,7 +274,7 @@ async function retryPending(n) {
   const ok = await submitPostIT(n);
   if (!ok) return;
 
-  const note = [...posting.querySelectorAll('.postIT')].find(
+  const note = [...postIT.dom.querySelectorAll('.postIT')].find(
     (el) => Number(el.dataset.t) === Number(n.t) && el.textContent === n.text
   );
   clearPending(n, note);
@@ -258,14 +285,14 @@ hydrate();
 
 // --- pointer / drag --------------------------------------------------------
 
-posting.addEventListener('pointerdown', (e) => {
+postIT.dom.addEventListener('pointerdown', (e) => {
   if (dragging && drag && drag.isNew) return;
   if (e.target.closest('[data-spawn]')) return;
   const note = e.target.closest('.postIT');
   if (!note) return;
   if (note.isContentEditable) return;
 
-  const pr = posting.getBoundingClientRect();
+  const pr = postIT.dom.getBoundingClientRect();
   const pointer = {
     x: (e.clientX - pr.left) / pr.width,
     y: (e.clientY - pr.top)  / pr.height,
@@ -286,13 +313,13 @@ posting.addEventListener('pointerdown', (e) => {
   note.style.zIndex = 1000;
   note.classList.add('dragging');
 
-  posting.setPointerCapture(e.pointerId);
+  postIT.dom.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
 
-posting.addEventListener('pointermove', (e) => {
+postIT.dom.addEventListener('pointermove', (e) => {
   if (!dragging || !drag) return;
-  const pr = posting.getBoundingClientRect();
+  const pr = postIT.dom.getBoundingClientRect();
   const x = (e.clientX - pr.left) / pr.width  - drag.grabOffset.x;
   const y = (e.clientY - pr.top)  / pr.height - drag.grabOffset.y;
   drag.note.style.left = (x * 100) + '%';
@@ -308,7 +335,7 @@ function endDrag(e) {
     return;
   }
 
-  posting.releasePointerCapture(e.pointerId);
+  postIT.dom.releasePointerCapture(e.pointerId);
 
   const note = drag.note;
   note.classList.remove('dragging');
@@ -356,12 +383,12 @@ function endDrag(e) {
   dragging = false;
 }
 
-posting.addEventListener('pointerup', endDrag);
-posting.addEventListener('pointercancel', endDrag);
+postIT.dom.addEventListener('pointerup', endDrag);
+postIT.dom.addEventListener('pointercancel', endDrag);
 
 // --- note commit -----------------------------------------------------------
 
-posting.addEventListener('focusout', (e) => {
+postIT.dom.addEventListener('focusout', (e) => {
   const note = e.target.closest('.postIT');
   if (!note) return;
 
@@ -410,7 +437,7 @@ async function submitPostIT({ text, x, y, t, s },
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const res = await fetch(FORM_URL, {
+      const res = await fetch( postIT.submit , {
         method: 'POST',
         redirect: 'manual',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -429,7 +456,7 @@ async function submitPostIT({ text, x, y, t, s },
 
 // --- reset -----------------------------------------------------------------
 
-posting.addEventListener('dblclick', (e) => {
+postIT.dom.addEventListener('dblclick', (e) => {
   if (!e.shiftKey) return;
   localStorage.removeItem(STORAGE_KEY);
   localStorage.removeItem(PENDING_KEY);
@@ -444,7 +471,7 @@ function newPostIT({ text = 'stick anywhere' } = {}, evt) {
 
   // If a note is mid-edit, blur it so focusout commits (has text) or removes (empty).
   const ae = document.activeElement;
-  if (ae && ae !== document.body && posting.contains(ae) &&
+  if (ae && ae !== document.body && postIT.dom.contains(ae) &&
       ae.classList && ae.classList.contains('postIT')) {
     ae.blur();
   }
@@ -454,7 +481,7 @@ function newPostIT({ text = 'stick anywhere' } = {}, evt) {
     drag.note.remove();
   }
   if (drag) {
-    try { if (drag.pointerId != null) posting.releasePointerCapture(drag.pointerId); } catch {}
+    try { if (drag.pointerId != null) postIT.dom.releasePointerCapture(drag.pointerId); } catch {}
     if (drag.note) drag.note.classList.remove('dragging');
   }
   drag = null;
@@ -462,7 +489,7 @@ function newPostIT({ text = 'stick anywhere' } = {}, evt) {
 
   // Sweep any other orphaned, never-committed notes.
   let swept = false;
-  for (const n of [...posting.querySelectorAll('.postIT')]) {
+  for (const n of [...postIT.dom.querySelectorAll('.postIT')]) {
     if (!n.dataset.t) { n.remove(); swept = true; }
   }
   if (swept) saveLayout();
@@ -472,12 +499,12 @@ function newPostIT({ text = 'stick anywhere' } = {}, evt) {
   note.textContent = text;
   note.contentEditable = 'false';
 
-  posting.appendChild(note);
+  postIT.dom.appendChild(note);
 
   const p0 = viewportToPosting(evt.clientX, evt.clientY);
   applyPinned(note, p0.x, p0.y);
 
-  const pr = posting.getBoundingClientRect();
+  const pr = postIT.dom.getBoundingClientRect();
   const pointer = {
     x: (evt.clientX - pr.left) / pr.width,
     y: (evt.clientY - pr.top)  / pr.height,
@@ -493,7 +520,7 @@ function newPostIT({ text = 'stick anywhere' } = {}, evt) {
   dragging = true;
   note.style.zIndex = 1000;
 
-  posting.setPointerCapture(evt.pointerId);
+  postIT.dom.setPointerCapture(evt.pointerId);
 
   note.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); note.blur(); }
