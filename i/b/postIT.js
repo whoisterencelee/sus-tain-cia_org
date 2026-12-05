@@ -205,13 +205,34 @@ function render(notes) {
   postIT.dom.innerHTML = '';
   for (const p of notes) {
     const note = document.createElement('div');
-    note.classList.add('postIT', 'chip');
+    note.classList.add('postIT', 'chip' , 'animatedMove' );
     note.textContent = p.text || '';
     note.dataset.t = String(p.t);
+    note.dataset.x = String(p.x)  // don't use applyPinned here we want to set initPosition
+    note.dataset.y = String(p.y)
     note.contentEditable = 'false';
     if (pendingKeys.has(keyOf(p))) note.dataset.pending = '1';
-    applyPinned(note, p.x, p.y);
+
+    // for animation
+    if ( postIT.initPosition ) [ xi , yi ] = postIT.initPosition( p )
+    else [ xi , yi ] = [ p.x , p.y ]
+    note.style.left = (xi * 100) + '%';
+    note.style.top  = (yi * 100) + '%';
+
     postIT.dom.appendChild(note);
+
+    // for animation
+    requestAnimationFrame( function() {
+	    requestAnimationFrame( function() {
+			    note.style.left = (Number(note.dataset.x) * 100) + '%';
+			    note.style.top  = (Number(note.dataset.y) * 100) + '%';
+	    } )
+    } )
+
+    note.addEventListener( 'transitionend' , function onDone(e) {
+	    note.classList.remove( 'animatedMove' )
+	    note.removeEventListener( 'transitionend', onDone )
+    } )
   }
   if (hasCounter()) {
     postIT.counter();
@@ -233,9 +254,7 @@ async function hydrate() {
   const dom = domDefaults();       // capture markup notes first
   loadPending();
 
-  // Instant first paint from cache (pending notes get retried below).
   const cache = readCache();
-  if (cache.length) render(cache);
 
   let remote = null;
   try { remote = await fetchRemote(); } catch {}
