@@ -19,7 +19,9 @@
 
 	document.getElementById("yes").textContent = amazing
 	document.getElementById("no").textContent = iterate
-    }
+    },
+    initPosition : function( p ){ return [ 0.5 , p.y <= 0.5 ? 0.25 : 0.75 ] },
+    demostrate : true
   }
 */
 
@@ -31,6 +33,7 @@ postIT.dom = postIT.dom ? postIT.dom : document.getElementById( "posting" )
 postIT.data = postIT.data ? postIT.data : "https://functional.limited/" + document.location.hostname + document.location.pathname + "data/" 
 postIT.data = /\/$/.test( postIT.data ) ? postIT.data : postIT.data + "/"
 const JSON_INIT = postIT.data + 'join.json';
+postIT.demostration = typeof postIT.demostration == 'undefined' ? true : postIT.demostration
 
 let drag = null;
 let dragging = false;
@@ -145,7 +148,7 @@ function serialize() {
   });
 }
 
-function saveLayout( layout = serialize() ) {
+function storeLayout( layout = serialize() ) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify( layout )); } catch {}
 }
 
@@ -252,7 +255,7 @@ async function fetchRemote() {
 }
 
 async function hydrate() {
-  const dom = domDefaults();       // capture markup notes first
+  const domNotes = domDefaults();       // capture markup notes first
   loadPending();
 
   const cache = readCache();
@@ -266,11 +269,13 @@ async function hydrate() {
     // Only DOM defaults (permanent markup) and remote survive. Pending
     // notes are re-added so in-flight writes aren't lost.
     const pendingNotes = cache.filter((n) => pendingKeys.has(keyOf(n)));
-    merged = merge(dom, pendingNotes, remote);
+    merged = merge(domNotes, pendingNotes, remote);
+
+    if( REMOTE_URL != JSON_INIT ) postIT.demostration = false // this is not the first time anymore
 
     // Cache := current rendered state (remote + permanent DOM + pending).
     render(merged);
-    saveLayout();
+    storeLayout();
 
     // Prune pending keys for notes that no longer exist anywhere.
     const alive = new Set(merged.map(keyOf));
@@ -285,7 +290,7 @@ async function hydrate() {
     }
   } else {
     // No remote: fall back to cache + permanent DOM defaults.
-    merged = merge(dom, cache);
+    merged = merge(domNotes, cache);
     render(merged);
   }
 }
@@ -366,12 +371,15 @@ function endDrag(e) {
   applyPinned(note, p.x, p.y);
   note.style.zIndex = '';
 
+  if ( !postIT.demostration ) { // persist if not in demostration
+
   // Persist moved positions for existing notes. New notes (no `t` yet) are
   // committed by focusout instead.
   if (drag.moved && note.dataset.t) {
+
     const payload = noteToJSON(note);
 
-    saveLayout();
+    storeLayout();
     markPending(payload, note);
 
     note.classList.add('postit-sending');
@@ -385,9 +393,18 @@ function endDrag(e) {
         note.classList.remove('postit-sending');
         note.classList.add('postit-error');
       });
-  }
+
+  }}  // persist drag
 
   if (drag.isNew) {
+
+    if ( postIT.demostration ) { // leaving demostration
+      // remove all other notes
+      [...postIT.dom.childNodes].filter( t => t!=note ).forEach( r => postIT.dom.removeChild( r ) )
+      if (hasCounter()) postIT.counter();
+      postIT.demostration = false
+    }
+
     note.textContent = '';
     note.contentEditable = 'true';
     note.focus();
@@ -417,7 +434,7 @@ postIT.dom.addEventListener('focusout', (e) => {
 
   if (!txt) {
     note.remove();
-    saveLayout();
+    storeLayout();
     return;
   }
 
@@ -427,7 +444,7 @@ postIT.dom.addEventListener('focusout', (e) => {
   note.dataset.t = String(t);
 
   const payload = noteToJSON(note);
-  saveLayout();
+  storeLayout();
   markPending(payload, note);
 
   note.classList.add('postit-sending');
@@ -512,7 +529,7 @@ function newPostIT({ text = 'stick anywhere and tap' } = {}, evt) {
   for (const n of [...postIT.dom.querySelectorAll('.postIT')]) {
     if (!n.dataset.t) { n.remove(); swept = true; }
   }
-  if (swept) saveLayout();
+  if (swept) storeLayout();
 
   const note = document.createElement('div');
   note.classList.add('postIT', 'chip', 'dragging');
