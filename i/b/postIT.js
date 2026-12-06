@@ -223,14 +223,15 @@ function render(notes) {
 
     // for animation
     requestAnimationFrame( function() {
-	    requestAnimationFrame( function() {
-			    note.style.left = (Number(note.dataset.x) * 100) + '%';
-			    note.style.top  = (Number(note.dataset.y) * 100) + '%';
-	    } )
+      requestAnimationFrame( function() {
+	note.style.left = (Number(note.dataset.x) * 100) + '%';
+	note.style.top  = (Number(note.dataset.y) * 100) + '%';
+      } )
     } )
 
     note.addEventListener( 'transitionend' , function onDone(e) {
 	    note.classList.remove( 'animatedMove' )
+	    document.querySelectorAll('[data-spawn]').forEach( button => button.classList.add( 'animatedShake' ) )
 	    note.removeEventListener( 'transitionend', onDone )
     } )
   }
@@ -484,7 +485,7 @@ postIT.dom.addEventListener('dblclick', (e) => {
 
 // --- spawn -----------------------------------------------------------------
 
-function newPostIT({ text = 'stick anywhere' } = {}, evt) {
+function newPostIT({ text = 'stick anywhere and tap' } = {}, evt) {
   evt.stopPropagation();
   evt.preventDefault();
 
