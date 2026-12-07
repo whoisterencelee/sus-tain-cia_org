@@ -398,8 +398,23 @@ async function syncNow() {
 
 function startPolling() {
   if (pollTimer) return;
+  if (document.hidden) return; // don't poll in background
   pollTimer = setInterval(syncNow, postIT.pollInterval);
 }
+
+function stopPolling() {
+  if (!pollTimer) return
+  clearInterval(pollTimer)
+  pollTimer = null
+}
+
+document.addEventListener('visibilitychange', ()=>{
+	if( document.hidden ) stopPolling()
+	else {
+		syncNow()
+		startPolling()
+	}
+})
 
 // --- future notification hook ---------------------------------------------
 // When the notification channel lands, on receipt call postIT.syncNow() for
