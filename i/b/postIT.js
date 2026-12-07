@@ -35,6 +35,12 @@ postIT.data = /\/$/.test( postIT.data ) ? postIT.data : postIT.data + "/"
 const JSON_INIT = postIT.data + 'join.json';
 postIT.demostration = typeof postIT.demostration == 'undefined' ? true : postIT.demostration
 
+// Polling cadence. This is the only way we learn about other users' notes
+// today. Once a notification channel exists, keep this as a safety net and
+// raise it (e.g. postIT.setPollInterval(15000)) — notifications should call
+// postIT.syncNow() for an immediate pull.
+postIT.pollInterval = postIT.pollInterval ? Number(postIT.pollInterval) : 5000
+
 let drag = null;
 let dragging = false;
 let pendingKeys = new Set();
@@ -57,8 +63,8 @@ function validSession(s) {
 
 // On a bare visit: generate a session, adopt it into the URL, but read
 // join.json for THIS load only (seed content so the board isn't empty).
-// The rewritten URL means the next load reads <s>.json — just this session.
-// Sharing that URL puts everyone on the same session.
+// REMOTE_URL only flips to <session>.json once the user authors their first
+// note (see focusout). Sharing that URL puts everyone on the same session.
 function resolveSession() {
   const params = new URLSearchParams(location.search);
   const fromQuery = params.get('s');
@@ -67,6 +73,8 @@ function resolveSession() {
     return { session: fromQuery, remote: postIT.data + encodeURIComponent(fromQuery) + '.json' };
   }
 
+  // Bare visit: generate a session, adopt it into the URL, but stay on
+  // join.json until the user commits their first note.
   const session = generateSession();
   params.set('s', session);
   try {
@@ -76,7 +84,12 @@ function resolveSession() {
   return { session, remote: JSON_INIT };
 }
 
-const { session: SESSION, remote: REMOTE_URL } = resolveSession();
+const { session: SESSION, remote: INITIAL_REMOTE } = resolveSession();
+
+// Mutable by design: join.json until this user commits their first note,
+// then <session>.json. Shared-link visitors start on <session>.json already.
+let REMOTE_URL = INITIAL_REMOTE;
+
 const STORAGE_KEY = postIT.data + SESSION + '.json';
 const PENDING_KEY = postIT.data + SESSION + '.pending';
 
@@ -128,11 +141,13 @@ function hasCounter() {
 }
 
 // The canonical note payload: exactly the note data, nothing local-only.
+// `s` is preserved from the element so remote notes keep their provenance
+// and can be matched back to a live element on the next poll.
 function noteToJSON(note) {
   return {
     text: note.textContent.trim(),
     t:    Number(note.dataset.t),
-    s:    SESSION,
+    s:    note.dataset.s || SESSION,
     x:    parseFloat(note.dataset.x),
     y:    parseFloat(note.dataset.y),
   };
@@ -204,40 +219,46 @@ function domDefaults() {
   });
 }
 
+// Build one note element. Shared by full render() and incremental polling
+// inserts, so polling never has to wipe the board.
+function createNoteEl(p) {
+  const note = document.createElement('div');
+  note.classList.add('postIT', 'chip', 'animatedMove');
+  note.textContent = p.text || '';
+  note.dataset.t = String(p.t);
+  note.dataset.s = p.s || SESSION;   // preserve provenance
+  note.dataset.x = String(p.x);
+  note.dataset.y = String(p.y);
+  note.contentEditable = 'false';
+  if (pendingKeys.has(keyOf(p))) note.dataset.pending = '1';
+
+  // for animation
+  let xi, yi;
+  if (postIT.initPosition) [xi, yi] = postIT.initPosition(p);
+  else [xi, yi] = [p.x, p.y];
+  note.style.left = (xi * 100) + '%';
+  note.style.top  = (yi * 100) + '%';
+
+  // for animation
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      note.style.left = (Number(note.dataset.x) * 100) + '%';
+      note.style.top  = (Number(note.dataset.y) * 100) + '%';
+    });
+  });
+
+  note.addEventListener('transitionend', function onDone() {
+    note.classList.remove('animatedMove');
+    document.querySelectorAll('[data-spawn]').forEach((button) => button.classList.add('animatedShake'));
+    note.removeEventListener('transitionend', onDone);
+  });
+
+  return note;
+}
+
 function render(notes) {
   postIT.dom.innerHTML = '';
-  for (const p of notes) {
-    const note = document.createElement('div');
-    note.classList.add('postIT', 'chip' , 'animatedMove' );
-    note.textContent = p.text || '';
-    note.dataset.t = String(p.t);
-    note.dataset.x = String(p.x)  // don't use applyPinned here we want to set initPosition
-    note.dataset.y = String(p.y)
-    note.contentEditable = 'false';
-    if (pendingKeys.has(keyOf(p))) note.dataset.pending = '1';
-
-    // for animation
-    if ( postIT.initPosition ) [ xi , yi ] = postIT.initPosition( p )
-    else [ xi , yi ] = [ p.x , p.y ]
-    note.style.left = (xi * 100) + '%';
-    note.style.top  = (yi * 100) + '%';
-
-    postIT.dom.appendChild(note);
-
-    // for animation
-    requestAnimationFrame( function() {
-      requestAnimationFrame( function() {
-	note.style.left = (Number(note.dataset.x) * 100) + '%';
-	note.style.top  = (Number(note.dataset.y) * 100) + '%';
-      } )
-    } )
-
-    note.addEventListener( 'transitionend' , function onDone(e) {
-	    note.classList.remove( 'animatedMove' )
-	    document.querySelectorAll('[data-spawn]').forEach( button => button.classList.add( 'animatedShake' ) )
-	    note.removeEventListener( 'transitionend', onDone )
-    } )
-  }
+  for (const p of notes) postIT.dom.appendChild(createNoteEl(p));
   if (hasCounter()) {
     postIT.counter();
     notes.forEach((n) => postIT.counter(n));
@@ -293,6 +314,8 @@ async function hydrate() {
     merged = merge(domNotes, cache);
     render(merged);
   }
+
+  startPolling();
 }
 
 async function retryPending(n) {
@@ -305,6 +328,90 @@ async function retryPending(n) {
   clearPending(n, note);
   if (note) note.classList.remove('postit-error', 'postit-sending');
 }
+
+// --- polling ---------------------------------------------------------------
+
+let pollTimer = null;
+let pollInFlight = false;
+
+// One sync tick: pull the current remote board, add notes we don't have, and
+// adopt remote positions for existing notes. Additive — never re-renders.
+// Also the public hook: call postIT.syncNow() when a notification arrives.
+async function syncNow() {
+  if (pollInFlight) return;
+  // Don't sync underneath an authoring note (empty blur might resurrect
+  // seed notes from join.json after the board was cleared on drag release).
+  if ([...postIT.dom.querySelectorAll('.postIT')].some((n) => !n.dataset.t)) return;
+  pollInFlight = true;
+  try {
+    const remote = await fetchRemote();
+
+    for (const p of remote) {
+      const el = [...postIT.dom.querySelectorAll('.postIT')].find((e) =>
+        Number(e.dataset.t) === Number(p.t) &&
+        (e.dataset.s || SESSION) === p.s &&
+        e.textContent.trim() === (p.text || '').trim()
+      );
+
+      if (!el) {
+        postIT.dom.appendChild(createNoteEl(p));
+        if (hasCounter()) postIT.counter(p);
+        continue;
+      }
+
+      // Local state wins while a note is pending submit, being dragged,
+      // or being edited.
+      if (pendingKeys.has(keyOf(p))) continue;
+      if (drag && drag.note === el) continue;
+      if (el.isContentEditable) continue;
+
+      // Remote positions can move — other users may relocate a note.
+      const cx = parseFloat(el.dataset.x);
+      const cy = parseFloat(el.dataset.y);
+      if (Math.abs(cx - p.x) > 1e-4 || Math.abs(cy - p.y) > 1e-4) {
+        if (!el.classList.contains('animatedMove')) {
+          el.classList.add('animatedMove');
+          const done = () => {
+            el.classList.remove('animatedMove');
+            el.removeEventListener('transitionend', done);
+          };
+          el.addEventListener('transitionend', done);
+        }
+        applyPinned(el, p.x, p.y);
+      }
+    }
+
+    // Drop pending keys for notes that no longer exist on either side.
+    const local = [...postIT.dom.querySelectorAll('.postIT')].map(noteToJSON).filter(validNote);
+    const localKeys  = new Set(local.map(keyOf));
+    const remoteKeys = new Set(remote.map(keyOf));
+    let pruned = false;
+    for (const k of [...pendingKeys]) {
+      if (!localKeys.has(k) && !remoteKeys.has(k)) { pendingKeys.delete(k); pruned = true; }
+    }
+    if (pruned) savePending();
+
+    storeLayout();
+  } catch { /* remote unreachable: retry next tick */ }
+  finally { pollInFlight = false; }
+}
+
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(syncNow, postIT.pollInterval);
+}
+
+// --- future notification hook ---------------------------------------------
+// When the notification channel lands, on receipt call postIT.syncNow() for
+// an immediate pull, and raise the safety-net cadence, e.g.:
+//   postIT.syncNow();
+//   postIT.setPollInterval(15000);
+postIT.syncNow = syncNow;
+postIT.setPollInterval = function (ms) {
+  postIT.pollInterval = Number(ms) || postIT.pollInterval;
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  startPolling();
+};
 
 hydrate();
 
@@ -442,6 +549,13 @@ postIT.dom.addEventListener('focusout', (e) => {
 
   const t = Date.now();
   note.dataset.t = String(t);
+  note.dataset.s = note.dataset.s || SESSION;
+
+  // First authored note: flip this user from join.json to <session>.json so
+  // subsequent polls (and this submit) land on the session's board.
+  if (REMOTE_URL === JSON_INIT) {
+    REMOTE_URL = postIT.data + encodeURIComponent(SESSION) + '.json';
+  }
 
   const payload = noteToJSON(note);
   storeLayout();
