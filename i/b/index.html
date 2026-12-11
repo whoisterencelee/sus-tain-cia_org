@@ -171,19 +171,20 @@
 
   <section class="hero">
     <div class="unselectable animatedZoom" style=position:relative;z-index:10;font-size:3em;white-space:nowrap; onclick=showMenu()>
-    LIVE • BATTLE</div>
+    ONLINE▣BATTLE</div>
   </section>
 
   <style>
     #qr > img { background:white; padding:1em; border-radius:1em; width: 300px; height: 300px; }
     #qr > canvas { background:white; padding:1em; border-radius:1em; }
-    #menu > p { text-align:center; margin:1em; }
+    #menu > p { text-align:center; margin:0.4em; }
   </style>
   <div id=menu style="color:white;text-align:center;display:none;flex-wrap:wrap;flex-direction:column;justify-content:center;align-items:center;position:absolute;width:100%;height:100%;z-index:10;background:rgba(0,0,0,0.65);" onclick=showMenu()>
     <H1> Bat.tles.AI </H1>
-    <H2> Helping projects iterate to win </H2>
-    <p> How? Audience choose Amazing or Iterate and place their votes in real-time during a project presentation </p>
-    <p> The project with the widest difference in scores WINS </p>
+    <H2> Iterate to win </H2>
+    <p> Choose Amazing or Iterate, remember to type suggestion</p>
+    <p> All in real-time </p>
+    <p> Project with the widest difference WINS </p>
     <a id=newbattle><div style="color:darkmagenta; width:300px; margin:1em; background:#F7BE86; border-radius:2em; border: 1px solid white; padding:0.5em 1em; text-align:center;"> start new battle </div></a>
     <div id=qr></div>
     <div style="color:navy; width:300px; margin:1em; background:#6FB89B; border-radius:2em; border: 1px solid white; padding:0.5em 1em; text-align:center;" onclick=webShare()> share and collaborate </div>
@@ -383,6 +384,7 @@
     }
 
     .postIT {
+      --postIT-scale: 0.3;
       cursor: grab;
       position: absolute;
       color: #9aa3b5;
@@ -392,7 +394,7 @@
       padding: 1em;
       transform-origin: center center;
       translate: -50% -50%;
-      scale: 0.3;
+      scale: var(--postIT-scale);
       text-shadow: 0 0;
       display: flex;
       flex-direction: column;

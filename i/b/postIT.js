@@ -175,6 +175,135 @@ function readCache() {
   } catch { return []; }
 }
 
+// --- spawn-button dodge ----------------------------------------------------
+//
+// Overlap between a note and a [data-spawn] button is a function of the
+// CURRENT viewport, not of the stored coordinates: the same y=0.9 clears a
+// bottom button on a tall desktop and sits on it on a short phone. So "don't
+// overlap" can't be baked into the data. The dodge is display-only:
+//   * dataset.x/y    = truth   (what noteToJSON / submit / syncNow compare)
+//   * style.left/top = display (may differ, recomputed every layout)
+// Because it's computed from truth and idempotent, running it on resize,
+// on render, on sync, on spawn, and on exit-from-edit can't cause creep or
+// polling thrash.
+
+const SPAWN_PAD = 2; // visual px clearance from the button's border box
+
+// Idle scale from CSS. The variable --postIT-scale is deliberately NOT
+// overridden by :hover / .dragging / [contenteditable], so this reads the
+// idle value regardless of the note's current interaction state. If the
+// variable is missing, fall back to the current visual/layout ratio — which
+// is only correct while the note isn't hovered/dragged/edited, hence last
+// resort. Ensure `--postIT-scale` is defined (see CSS note).
+function idleScaleOf(el) {
+  const v = getComputedStyle(el).getPropertyValue('--postIT-scale').trim();
+  const n = parseFloat(v);
+  if (Number.isFinite(n) && n > 0) return n;
+  const r = el.getBoundingClientRect();
+  return el.offsetWidth ? r.width / el.offsetWidth : 1;
+}
+
+// Move a note's DISPLAY off any [data-spawn] button, choosing the NEAREST
+// edge of the button (smallest displacement that fits in the frame). Writes
+// style.left/top only; dataset stays at truth so syncNow can't yank it back.
+function dodgeSpawn(note) {
+  if (drag && drag.note === note) return; // live drag owns its position
+  if (note.isContentEditable) return;     // don't jump under the caret
+
+  const pr = postIT.dom.getBoundingClientRect();
+  if (!pr.width || !pr.height) return;
+
+  // Box anchored at TRUTH (dataset), not current style. style.left/top is
+  // the note's CENTER because of `translate: -50% -50%`. Computing from
+  // truth makes this idempotent: resize-back restores truth, re-running
+  // can't creep.
+  const cx = pr.left + parseFloat(note.dataset.x) * pr.width;
+  const cy = pr.top  + parseFloat(note.dataset.y) * pr.height;
+
+  // Idle half-extents only. Hover / drag / edit expand and are ALLOWED to
+  // overlap by design (no empty ring around the button while idle).
+  // offsetWidth/Height are layout size and ignore CSS `scale`, so
+  // * idleScale / 2 is the idle visual half-size regardless of state.
+  const s = idleScaleOf(note);
+  const halfW = note.offsetWidth  * s / 2;
+  const halfH = note.offsetHeight * s / 2;
+
+  const top0    = cy - halfH;
+  const bottom0 = cy + halfH;
+  const left0   = cx - halfW;
+  const right0  = cx + halfW;
+
+  let bestFit = null; // smallest |d| that clears the button AND fits in frame
+  let bestAny = null; // smallest |d| that clears the button (may overflow)
+
+  for (const btn of document.querySelectorAll('[data-spawn]')) {
+    const br = btn.getBoundingClientRect();
+
+    // overlap against idle box, padded
+    if (right0  <= br.left   - SPAWN_PAD) continue;
+    if (left0   >= br.right  + SPAWN_PAD) continue;
+    if (bottom0 <= br.top    - SPAWN_PAD) continue;
+    if (top0    >= br.bottom + SPAWN_PAD) continue;
+
+    // Four ways to clear this button. Each moves the note so its near
+    // edge sits SPAWN_PAD away from the button's far edge. axis picks
+    // which style property gets written.
+    const cands = [
+      { axis: 'y', d: br.top    - SPAWN_PAD - bottom0 }, // up
+      { axis: 'y', d: br.bottom + SPAWN_PAD - top0    }, // down
+      { axis: 'x', d: br.left   - SPAWN_PAD - right0  }, // left
+      { axis: 'x', d: br.right  + SPAWN_PAD - left0   }, // right
+    ];
+
+    for (const c of cands) {
+      if (!bestAny || Math.abs(c.d) < Math.abs(bestAny.d)) bestAny = c;
+
+      const nl = c.axis === 'x' ? left0   + c.d : left0;
+      const nr = c.axis === 'x' ? right0  + c.d : right0;
+      const nt = c.axis === 'y' ? top0    + c.d : top0;
+      const nb = c.axis === 'y' ? bottom0 + c.d : bottom0;
+
+      const fits = nl >= pr.left && nr <= pr.right && nt >= pr.top && nb <= pr.bottom;
+      if (fits && (!bestFit || Math.abs(c.d) < Math.abs(bestFit.d))) bestFit = c;
+    }
+  }
+
+  const baseX = parseFloat(note.dataset.x);
+  const baseY = parseFloat(note.dataset.y);
+  const pick  = bestFit || bestAny;
+
+  if (!pick) {
+    // No overlap now: restore truth on both axes (also undoes any prior
+    // dodge when the viewport grew back).
+    note.style.left = (baseX * 100) + '%';
+    note.style.top  = (baseY * 100) + '%';
+    return;
+  }
+
+  if (pick.axis === 'x') {
+    note.style.left = (baseX + pick.d / pr.width)  * 100 + '%';
+    note.style.top  = (baseY * 100) + '%';          // other axis = truth
+  } else {
+    note.style.top  = (baseY + pick.d / pr.height) * 100 + '%';
+    note.style.left = (baseX * 100) + '%';          // other axis = truth
+  }
+}
+
+function dodgeAll() {
+  for (const n of postIT.dom.querySelectorAll('.postIT')) dodgeSpawn(n);
+}
+
+let dodgeTimer = null;
+function scheduleDodgeAll() {
+  clearTimeout(dodgeTimer);
+  dodgeTimer = setTimeout(dodgeAll, 100); // debounce resize storms
+}
+addEventListener('resize', scheduleDodgeAll);
+addEventListener('orientationchange', scheduleDodgeAll);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', scheduleDodgeAll);
+}
+
 // --- pending sidecar -------------------------------------------------------
 
 function loadPending() {
@@ -244,6 +373,11 @@ function createNoteEl(p) {
     requestAnimationFrame(function () {
       note.style.left = (Number(note.dataset.x) * 100) + '%';
       note.style.top  = (Number(note.dataset.y) * 100) + '%';
+      // Dodge here, after the target is set: reads dataset (truth), writes
+      // style. If it retargets the ongoing transition, the note animates to
+      // target + dodge, which is the desired visual outcome. If dy == 0 the
+      // write is a no-op (no new transition).
+      dodgeSpawn(note);
     });
   });
 
@@ -263,6 +397,10 @@ function render(notes) {
     postIT.counter();
     notes.forEach((n) => postIT.counter(n));
   }
+  // createNoteEl already dodges per-note in its second rAF; this is a
+  // belt-and-braces pass for the (rare) case where the per-note rAF and
+  // the transition interact oddly on a repaint boundary.
+  requestAnimationFrame(dodgeAll);
 }
 
 // --- hydration -------------------------------------------------------------
@@ -354,6 +492,7 @@ async function syncNow() {
       );
 
       if (!el) {
+        // createNoteEl dodges in its own rAF; no explicit dodge needed here.
         postIT.dom.appendChild(createNoteEl(p));
         if (hasCounter()) postIT.counter(p);
         continue;
@@ -378,6 +517,9 @@ async function syncNow() {
           el.addEventListener('transitionend', done);
         }
         applyPinned(el, p.x, p.y);
+        // Re-dodge against the new truth on this viewport. Writes style,
+        // retargets the ongoing transition to (p + dodge).
+        dodgeSpawn(el);
       }
     }
 
@@ -444,9 +586,15 @@ postIT.dom.addEventListener('pointerdown', (e) => {
     x: (e.clientX - pr.left) / pr.width,
     y: (e.clientY - pr.top)  / pr.height,
   };
+
+  // Read PRESENTATION, not truth: the note may be dodged (style ≠ dataset),
+  // and grabbing must not jump by the dodge amount. endDrag will resolve
+  // the drop position back into truth via applyPinned.
+  const sx = parseFloat(note.style.left);
+  const sy = parseFloat(note.style.top);
   const pos = {
-    x: parseFloat(note.dataset.x),
-    y: parseFloat(note.dataset.y),
+    x: Number.isFinite(sx) ? sx / 100 : parseFloat(note.dataset.x),
+    y: Number.isFinite(sy) ? sy / 100 : parseFloat(note.dataset.y),
   };
 
   drag = {
@@ -490,6 +638,8 @@ function endDrag(e) {
     x: parseFloat(note.style.left) / 100,
     y: parseFloat(note.style.top)  / 100,
   };
+  // User's drop is deliberate: style -> dataset, resolving any dodge into
+  // truth. Next render / resize may re-dodge against a different viewport.
   applyPinned(note, p.x, p.y);
   note.style.zIndex = '';
 
@@ -552,6 +702,13 @@ postIT.dom.addEventListener('focusout', (e) => {
   if (!note) return;
 
   note.contentEditable = 'false';
+
+  // Exit from edit mode returns us to idle scale. If the drop position
+  // (truth) overlaps a spawn button, dodge display-only so the button
+  // stays tappable. Dataset is untouched; payload below still uses the
+  // user's drop coordinates.
+  dodgeSpawn(note);
+
   const txt = note.textContent.trim();
 
   if (!txt) {
@@ -670,16 +827,27 @@ function newPostIT({ text = 'stick anywhere and tap' } = {}, evt) {
   const p0 = viewportToPosting(evt.clientX, evt.clientY);
   applyPinned(note, p0.x, p0.y);
 
+  // Push off the spawn button immediately (nearest edge). Otherwise a note
+  // the user never drags sits on top of the button and swallows its taps.
+  dodgeSpawn(note);
+
   const pr = postIT.dom.getBoundingClientRect();
   const pointer = {
     x: (evt.clientX - pr.left) / pr.width,
     y: (evt.clientY - pr.top)  / pr.height,
   };
 
+  // grabOffset must use the (possibly dodged) presentation, not p0, or the
+  // first drag would jump by the dodge amount.
+  const pinned = {
+    x: parseFloat(note.style.left) / 100,
+    y: parseFloat(note.style.top)  / 100,
+  };
+
   drag = {
     note,
     pointerId: evt.pointerId,
-    grabOffset: { x: pointer.x - p0.x, y: pointer.y - p0.y },
+    grabOffset: { x: pointer.x - pinned.x, y: pointer.y - pinned.y },
     moved: false,
     isNew: true,
   };
